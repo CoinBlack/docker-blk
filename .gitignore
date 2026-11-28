@@ -1,4 +1,5 @@
 moreBuilder/*
 depends*.*xz
+bin/
 .vscode/
 .omo

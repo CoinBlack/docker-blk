@@ -8,7 +8,8 @@ ARG TARGETARCH
 COPY bin/${TARGETARCH}/blackmore* /usr/local/bin/
 
 # Use ldd to find every dynamically linked library and copy them into /parts
-RUN mkdir /parts && cd /parts && \
+RUN rm -f /usr/local/bin/blackmore-qt && \
+    mkdir /parts && cd /parts && \
     for bin in /usr/local/bin/blackmore*; do \
       cp --parents $bin ./ && \
       for i in `ldd $bin 2>/dev/null | grep -v "not a dynamic executable" | grep -v "statically linked" | grep -v "not found" | grep -v linux-vdso.so.1 | awk '{ if ( $3 == "") print $1; else print $3 }'`; do \

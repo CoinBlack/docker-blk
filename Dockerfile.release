@@ -14,6 +14,7 @@ ARG TARGETARCH
 
 # The GitHub Action downloads artifacts into bin/amd64 and bin/arm64
 COPY bin/${TARGETARCH}/blackmore* /usr/local/bin/
+RUN rm -f /usr/local/bin/blackmore-qt
 
 EXPOSE 15714/tcp
 EXPOSE 15715/tcp
