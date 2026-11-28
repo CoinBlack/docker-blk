@@ -99,6 +99,7 @@ docker run -d \
 
 #### 1. Secure Execution as a Non-Root User (Recommended)
 ```bash
+mkdir -p ~/.blackmoreDocker
 docker run -itd \
   --name blackcoin-node-full \
   --user $(id -u):$(id -g) \
