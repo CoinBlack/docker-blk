@@ -2,27 +2,36 @@
 
 This repository provides Docker configurations for running **Blackcoin More**—an advanced, energy-efficient Proof-of-Stake (PoS) cryptocurrency client.
 
-It features multi-architecture support (`linux/amd64` and `linux/arm64`) and offers two main variants tailored for different needs: **Minimal** (scratch-based) and **Debian/Full** (debian-slim-based).
+It features multi-architecture support (`linux/amd64` and `linux/arm64`) and offers two main variants tailored for different needs: **Minimal** (`scratch`-based) and **Debian/Full** (`debian:trixie-slim`-based).
+
+---
+
+## 📦 Official Docker Hub Images (`blackcoinorg`)
+
+| Release | Minimal (`scratch`) | Full (`debian:trixie-slim`) |
+|---|---|---|
+| **v28.4.1** | `blackcoinorg/blackcoin-more-28.4.1-minimal:28.x` | `blackcoinorg/blackcoin-more-28.4.1-debian:28.x` |
+| **v26.2.1** | `blackcoinorg/blackcoin-more-26.2.1-minimal:master` | `blackcoinorg/blackcoin-more-26.2.1-debian:master` |
+
+> [!NOTE]
+> **Multi-Architecture Manifests:** Official images on [Docker Hub (`blackcoinorg`)](https://hub.docker.com/u/blackcoinorg) publish unified multi-arch manifests supporting both `linux/amd64` (`x86_64`) and `linux/arm64`. Docker automatically pulls the architecture matching your system.
 
 ---
 
 ## 📦 Image Variants
 
-### 1. ⚡ The Minimal Image (`blackcoin-more-minimal`)
-The minimal image is built **`FROM scratch`** to ensure a minimal attack surface and an ultra-lightweight footprint (under 30MB). It is designed specifically for secure, production-grade staking nodes and RPC servers.
+### 1. ⚡ The Minimal Image (`Dockerfile.minimal.release`)
+Built **`FROM scratch`** for a minimal attack surface and an ultra-lightweight footprint. Designed specifically for secure, production-grade staking nodes and RPC servers.
 * **Zero Overhead**: No package manager, no system shell (`/bin/sh` or `/bin/bash`), and no unnecessary system utilities.
-* **Stripped Binaries**: Contains only the compiler-stripped Blackcoin More binaries and their direct dynamic link dependencies.
-* **High Security**: Since it lacks a shell, it has a near-zero attack surface, preventing exploit payload executions inside the container.
-* **Pre-bundled Utilities**: Includes `bc` and `jq` to facilitate basic scripting needs.
+* **Stripped Binaries**: Contains only the compiler-stripped Blackcoin More binaries and their direct shared-library dependencies.
+* **High Security**: Without a shell, the container has a near-zero attack surface.
+* **Pre-bundled Utilities**: Includes `bc`, `jq`, CA certificates, and NSS/DNS libraries.
 
-### 2. 🐧 The Full/Debian Image (`blackcoin-more-debian`)
-The full image is built **`FROM debian:bookworm-slim`** to provide a familiar environment for developers and administrators. 
+### 2. 🐧 The Full/Debian Image (`Dockerfile.release`)
+Built **`FROM debian:trixie-slim`** to provide a familiar environment for developers and administrators.
 * **Shell Support**: Contains a standard shell (`bash` / `sh`), making it easy to attach, inspect, and debug.
-* **Standard Environment**: Binaries are added directly to the system `PATH`, allowing you to run commands without specifying absolute paths.
-* **Easy Orchestration**: Perfect for users who need to run companion cron jobs, custom diagnostic checks, or who prefer interactive terminal access.
-
-> [!NOTE]
-> **Multi-Architecture Manifests:** The official images published to Docker Hub use unified multi-arch tags (e.g., `blackcoin-more-minimal-v28x:28.x`) that dynamically support both `linux/amd64` (x86_64) and `linux/arm64`. Docker automatically pulls the architecture matching your system. If you compile locally using the `build.sh` script, it builds for your specific CPU type and generates a tagged image with the architecture suffix (e.g. `-x86_64`).
+* **Standard Environment**: Binaries are installed in `/usr/local/bin` on `PATH`, along with `bc`, `jq`, and `ca-certificates`.
+* **Easy Orchestration**: Ideal when you need companion scripts, diagnostics, or interactive terminal access.
 
 ---
 
@@ -41,26 +50,35 @@ Both images expose the same network ports:
 
 ## 🚀 How to Run the Images
 
-Both images can be run either as **root** (quick start) or as a **non-root user** (highly recommended for production security).
+Both images can be run either as a **non-root user** (recommended for production security) or as **root** (quick start).
+
+Replace `blackcoinorg/blackcoin-more-28.4.1-minimal:28.x` with `blackcoinorg/blackcoin-more-26.2.1-minimal:master` (or the `-debian` variants) as needed.
 
 ### Option A: Running the Minimal Image (`scratch`-based)
 
-#### 1. Secure Execution as a Non-Root User (Recommended)
-Running as a non-root user (e.g. using `docker run` flags) is a security best practice:
-* **User and Group IDs:** Passing `--user $(id -u):$(id -g)` dynamically sets the UID and GID to match the active host user, preventing file ownership/permission conflicts on the mounted volume. Note that the actual values depend on your host OS (e.g. typically `1000:1000` on single-user Linux or `501:20` on macOS).
-* **Directory Resolution:** Since the scratch image lacks dynamic user databases (`/etc/passwd`), the runtime home directory defaults to `/`. Thus, the default data directory (`~/.blackmore`) resolves to `/.blackmore` inside the container. 
-* **Local Loopback Binding:** Binding ports to `127.0.0.1` ensures that the RPC interface (`15715`) and P2P synchronization ports are only accessible locally or via SSH tunneling, preventing exposure to the public internet.
+#### 1. Secure Execution as a Non-Root User (Recommended — Linux / macOS / WSL2)
+* **Create the Data Directory First:** Run `mkdir -p ~/.blackmoreDocker` before starting the container so Docker does not auto-create it owned by `root:root`.
+* **User and Group IDs:** Passing `--user $(id -u):$(id -g)` matches your host UID/GID and avoids volume permission issues (typically `1000:1000` on Linux or `501:20` on macOS).
+* **Directory Resolution:** Because the `scratch` image has no `/etc/passwd`, the default home directory resolves to `/`, so `~/.blackmore` maps to `/.blackmore` inside the container.
+* **Local Loopback Binding:** Binding RPC (`15715`) to `127.0.0.1` keeps it accessible only locally or via SSH tunnel.
 
 ```bash
+mkdir -p ~/.blackmoreDocker
 docker run -itd \
   --name blackcoindocker \
   --user $(id -u):$(id -g) \
   -p 127.0.0.1:15714:15714 \
   -p 127.0.0.1:15715:15715 \
   -v ~/.blackmoreDocker:/.blackmore \
-  blackcoinorg/blackcoin-more-minimal-v28x:28.x \
+  blackcoinorg/blackcoin-more-28.4.1-minimal:28.x \
   blackmored
 ```
+
+> [!TIP]
+> **Windows (PowerShell):** Omit `--user $(id -u):$(id -g)` and use a named volume (or a Windows path like `C:\blackmore:/root/.blackmore`):
+> ```powershell
+> docker run -d --name blackcoindocker -p 127.0.0.1:15714:15714 -p 127.0.0.1:15715:15715 -v blackmore-data:/root/.blackmore blackcoinorg/blackcoin-more-28.4.1-minimal:28.x blackmored
+> ```
 
 #### 2. Running as Root (Quick Start)
 When running as root, the default data directory in the container resolves to `/root/.blackmore`:
@@ -71,13 +89,13 @@ docker run -d \
   -p 15714:15714 \
   -p 15715:15715 \
   -v /path/to/local/data:/root/.blackmore \
-  blackcoinorg/blackcoin-more-minimal-v28x:28.x \
+  blackcoinorg/blackcoin-more-28.4.1-minimal:28.x \
   blackmored
 ```
 
 ---
 
-### Option B: Running the Full Image (`debian`-based)
+### Option B: Running the Full Image (`debian:trixie-slim`-based)
 
 #### 1. Secure Execution as a Non-Root User (Recommended)
 ```bash
@@ -87,7 +105,7 @@ docker run -itd \
   -p 127.0.0.1:15714:15714 \
   -p 127.0.0.1:15715:15715 \
   -v ~/.blackmoreDocker:/.blackmore \
-  blackcoinorg/blackcoin-more-debian-v28x:28.x \
+  blackcoinorg/blackcoin-more-28.4.1-debian:28.x \
   blackmored
 ```
 
@@ -98,37 +116,7 @@ docker run -d \
   -p 15714:15714 \
   -p 15715:15715 \
   -v /path/to/local/data:/root/.blackmore \
-  blackcoinorg/blackcoin-more-debian-v28x:28.x \
-  blackmored
-```
-
----
-
-### Option C: Running the Beta/Development Images (`blackcoindev`)
-
-If you want to test the latest development builds (e.g., those generated via `gh-build-28-bdev.sh`), use the `blackcoindev` namespace images.
-
-#### Minimal Development Image
-```bash
-docker run -itd \
-  --name blackcoindocker-dev \
-  --user $(id -u):$(id -g) \
-  -p 127.0.0.1:15714:15714 \
-  -p 127.0.0.1:15715:15715 \
-  -v ~/.blackmoreDocker:/.blackmore \
-  blackcoindev/blackcoin-more-28.4.0-minimal:v28-SEGWIT \
-  blackmored
-```
-
-#### Full/Debian Development Image
-```bash
-docker run -itd \
-  --name blackcoin-node-full-dev \
-  --user $(id -u):$(id -g) \
-  -p 127.0.0.1:15714:15714 \
-  -p 127.0.0.1:15715:15715 \
-  -v ~/.blackmoreDocker:/.blackmore \
-  blackcoindev/blackcoin-more-28.4.0-debian:v28-SEGWIT \
+  blackcoinorg/blackcoin-more-28.4.1-debian:28.x \
   blackmored
 ```
 
@@ -136,10 +124,10 @@ docker run -itd \
 
 ## 💻 Interacting with the Node
 
-You can execute commands on the running node using the command-line interface (`blackmore-cli`). Use the appropriate container name (`blackcoindocker` or `blackcoin-node-full`).
+Execute RPC commands on the running node using `blackmore-cli` (replace the container name with `blackcoindocker` or `blackcoin-node-full`).
 
 ### Interacting with the Minimal Image
-Since there is no shell, invoke the absolute path to `blackmore-cli` directly via `docker exec`:
+Since there is no shell, invoke `blackmore-cli` directly via `docker exec`:
 
 ```bash
 # Get blockchain info
@@ -153,7 +141,7 @@ docker exec blackcoindocker /usr/local/bin/blackmore-cli stop
 ```
 
 ### Interacting with the Full Image
-For the full image, you can use the command directly without path prefixing:
+For the Debian image, you can invoke `blackmore-cli` directly or attach an interactive `bash` shell:
 
 ```bash
 # Get blockchain info directly
@@ -172,15 +160,13 @@ exit
 
 ## 🐳 Docker Compose Example
 
-For ease of deployment, you can use **Docker Compose**. Create a `docker-compose.yml` file configuring the secure, non-root environment:
+Create a `docker-compose.yml` file for a non-root deployment:
 
 ```yaml
-version: '3.8'
-
 services:
   # Staking Node Config
   blackmored:
-    image: blackcoinorg/blackcoin-more-minimal-v28x:28.x   # Or use blackcoinorg/blackcoin-more-debian-v28x:28.x
+    image: blackcoinorg/blackcoin-more-28.4.1-minimal:28.x   # Or blackcoinorg/blackcoin-more-28.4.1-debian:28.x
     container_name: blackcoindocker
     user: "${UID:-1000}:${GID:-1000}"   # Dynamically maps host UID/GID (defaults to 1000:1000)
     restart: unless-stopped
@@ -189,7 +175,6 @@ services:
       - "127.0.0.1:15715:15715"
     volumes:
       - ~/.blackmoreDocker:/.blackmore
-    # Command is resolved within the default PATH of the image
     command: ["blackmored", "-printtoconsole"]
 ```
 
@@ -198,31 +183,32 @@ Start the service with:
 docker compose up -d
 ```
 
-
 ---
 
 ## 🛠️ Building the Images Locally
 
-Configure and build these images locally with the provided scripts:
+Place your compiled Linux `blackmore*` binaries into `bin/amd64/` (for `x86_64`) or `bin/arm64/` (for `aarch64`), then build directly with `Dockerfile.release` or `Dockerfile.minimal.release`:
 
-### Local single-architecture build:
 ```bash
-./build.sh
-```
-This interactive script guides you through setting your timezone, branch, and DockerHub registry options.
+# Minimal image (scratch-based) — replace amd64 with arm64 on ARM64
+docker build --build-arg TARGETARCH=amd64 -f Dockerfile.minimal.release -t blackcoin-more-minimal:local .
 
-### Multi-architecture build (buildx):
-To build multi-arch versions (`linux/amd64` and `linux/arm64`) and push them to your registry:
-```bash
-./gh-build-28.sh
+# Full image (debian:trixie-slim-based)
+docker build --build-arg TARGETARCH=amd64 -f Dockerfile.release -t blackcoin-more-debian:local .
 ```
-This uses Docker Buildx to cross-compile and publish both architectures simultaneously.
+
+To build a multi-arch image (`linux/amd64` + `linux/arm64`) when both `bin/amd64/` and `bin/arm64/` are populated:
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -f Dockerfile.minimal.release -t <your-repo>/blackcoin-more-minimal:latest --push .
+```
+
+*(Legacy build scripts `build.sh`, `gh-build-26.sh`, and `gh-build-28.sh` have been moved to `archive/`.)*
 
 ---
 
 ## 🤖 GitHub Actions CI/CD Workflow
 
-For high-performance automated builds, the repository includes a GitHub Actions workflow ([docker_build_push_28.yml](file:///Users/blackcoindev/gitkraken/docker-blk/docker_build_push_28.yml)):
-* **Native Parallel Builders**: Rather than using QEMU emulation (which can take over 2 hours), the workflow builds `linux/amd64` natively on `ubuntu-22.04` and `linux/arm64` natively on `ubuntu-22.04-arm`. This reduces build times to under 10 minutes.
-* **Conditional Optimization**: The base image build ([Dockerfile.minbase](file:///Users/blackcoindev/gitkraken/docker-blk/Dockerfile.minbase)) automatically detects the compilation target and only passes `--enable-sse2` when building for `amd64`, preventing build failures on ARM64.
-* **Clean Multi-Registry Pipeline**: To keep the public Docker Hub registry clean and free of intermediate tags (like `28.x-amd64` or `28.x-arm64`), the workflow pushes the architecture-specific images to **GitHub Container Registry (GHCR)**. The final assembly step then uses `docker buildx imagetools create` to pull from GHCR and publish the final unified manifest list directly to **Docker Hub** under the single `28.x` tag.
+Official release images are built and published automatically from the `CoinBlack/blackcoin-more` repository via `.github/workflows/build_push_docker_images.yml`:
+* **Cross-Compiled Release Binaries**: The `build` job compiles stripped `linux-64-bit` (`x86_64-pc-linux-gnu`) and `linux-arm-64-bit` (`aarch64-linux-gnu`) binaries using `depends/` on `ubuntu-22.04` runners and uploads them as build artifacts.
+* **Automated Multi-Arch Packaging**: The `docker-publish` job checks out this repository (`BlackcoinDev/docker-blk`), downloads the `amd64` and `arm64` binary artifacts into `bin/amd64` and `bin/arm64`, and uses Docker Buildx with [Dockerfile.release](./Dockerfile.release) and [Dockerfile.minimal.release](./Dockerfile.minimal.release) to build and push unified multi-arch manifests directly to Docker Hub.
