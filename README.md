@@ -10,8 +10,8 @@ It features multi-architecture support (`linux/amd64` and `linux/arm64`) and off
 
 | Release | Minimal (`scratch`) | Full (`debian:trixie-slim`) |
 |---|---|---|
-| **v28.4.1** | `blackcoinorg/blackcoin-more-28.4.1-minimal:28.x` | `blackcoinorg/blackcoin-more-28.4.1-debian:28.x` |
-| **v26.2.1** | `blackcoinorg/blackcoin-more-26.2.1-minimal:master` | `blackcoinorg/blackcoin-more-26.2.1-debian:master` |
+| **v28.4.2** | `blackcoinorg/blackcoin-more-28.4.2-minimal:28.x` | `blackcoinorg/blackcoin-more-28.4.2-debian:28.x` |
+| **v26.2.2** | `blackcoinorg/blackcoin-more-26.2.2-minimal:master` | `blackcoinorg/blackcoin-more-26.2.2-debian:master` |
 
 > [!NOTE]
 > **Multi-Architecture Manifests:** Official images on [Docker Hub (`blackcoinorg`)](https://hub.docker.com/u/blackcoinorg) publish unified multi-arch manifests supporting both `linux/amd64` (`x86_64`) and `linux/arm64`. Docker automatically pulls the architecture matching your system.
@@ -52,7 +52,7 @@ Both images expose the same network ports:
 
 Both images can be run either as a **non-root user** (recommended for production security) or as **root** (quick start).
 
-Replace `blackcoinorg/blackcoin-more-28.4.1-minimal:28.x` with `blackcoinorg/blackcoin-more-26.2.1-minimal:master` (or the `-debian` variants) as needed.
+Replace `blackcoinorg/blackcoin-more-28.4.2-minimal:28.x` with `blackcoinorg/blackcoin-more-26.2.2-minimal:master` (or the `-debian` variants) as needed.
 
 ### Option A: Running the Minimal Image (`scratch`-based)
 
@@ -70,14 +70,14 @@ docker run -itd \
   -p 127.0.0.1:15714:15714 \
   -p 127.0.0.1:15715:15715 \
   -v ~/.blackmoreDocker:/.blackmore \
-  blackcoinorg/blackcoin-more-28.4.1-minimal:28.x \
+  blackcoinorg/blackcoin-more-28.4.2-minimal:28.x \
   blackmored
 ```
 
 > [!TIP]
 > **Windows (PowerShell):** Omit `--user $(id -u):$(id -g)` and use a named volume (or a Windows path like `C:\blackmore:/root/.blackmore`):
 > ```powershell
-> docker run -d --name blackcoindocker -p 127.0.0.1:15714:15714 -p 127.0.0.1:15715:15715 -v blackmore-data:/root/.blackmore blackcoinorg/blackcoin-more-28.4.1-minimal:28.x blackmored
+> docker run -d --name blackcoindocker -p 127.0.0.1:15714:15714 -p 127.0.0.1:15715:15715 -v blackmore-data:/root/.blackmore blackcoinorg/blackcoin-more-28.4.2-minimal:28.x blackmored
 > ```
 
 #### 2. Running as Root (Quick Start)
@@ -89,7 +89,7 @@ docker run -d \
   -p 15714:15714 \
   -p 15715:15715 \
   -v /path/to/local/data:/root/.blackmore \
-  blackcoinorg/blackcoin-more-28.4.1-minimal:28.x \
+  blackcoinorg/blackcoin-more-28.4.2-minimal:28.x \
   blackmored
 ```
 
@@ -106,7 +106,7 @@ docker run -itd \
   -p 127.0.0.1:15714:15714 \
   -p 127.0.0.1:15715:15715 \
   -v ~/.blackmoreDocker:/.blackmore \
-  blackcoinorg/blackcoin-more-28.4.1-debian:28.x \
+  blackcoinorg/blackcoin-more-28.4.2-debian:28.x \
   blackmored
 ```
 
@@ -117,7 +117,7 @@ docker run -d \
   -p 15714:15714 \
   -p 15715:15715 \
   -v /path/to/local/data:/root/.blackmore \
-  blackcoinorg/blackcoin-more-28.4.1-debian:28.x \
+  blackcoinorg/blackcoin-more-28.4.2-debian:28.x \
   blackmored
 ```
 
@@ -167,7 +167,7 @@ Create a `docker-compose.yml` file for a non-root deployment:
 services:
   # Staking Node Config
   blackmored:
-    image: blackcoinorg/blackcoin-more-28.4.1-minimal:28.x   # Or blackcoinorg/blackcoin-more-28.4.1-debian:28.x
+    image: blackcoinorg/blackcoin-more-28.4.2-minimal:28.x   # Or blackcoinorg/blackcoin-more-28.4.2-debian:28.x
     container_name: blackcoindocker
     user: "${UID:-1000}:${GID:-1000}"   # Dynamically maps host UID/GID (defaults to 1000:1000)
     restart: unless-stopped
